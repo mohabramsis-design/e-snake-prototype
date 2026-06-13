@@ -287,25 +287,12 @@ input { font-family:inherit; color:var(--text); }
   to   { transform:scale(1);   opacity:1; }
 }
 
-/* D-pad */
-#dpad {
-  display:none;
-  position:fixed; bottom:calc(var(--sb) + 8px); left:50%; transform:translateX(-50%);
-  grid-template-columns:repeat(3,52px);
-  grid-template-rows:repeat(3,52px);
-  gap:5px; z-index:22;
+/* Swipe hint shown during countdown on touch devices */
+.cd-hint {
+  font-size:.68rem; letter-spacing:.22em; text-transform:uppercase;
+  color:rgba(255,255,255,.45); margin-top:18px; display:none;
 }
-@media (pointer:coarse) { #dpad { display:grid; } }
-
-.dp {
-  width:52px; height:52px; border:none; border-radius:14px;
-  background:rgba(255,255,255,.07); color:rgba(255,255,255,.7);
-  font-size:1.25rem;
-  display:flex; align-items:center; justify-content:center;
-  cursor:pointer; transition:background .1s, transform .08s;
-}
-.dp:active { background:rgba(228,0,43,.32); transform:scale(.9); }
-.dp.e { background:transparent; pointer-events:none; }
+@media (pointer:coarse) { .cd-hint { display:block; } }
 
 /* ══════════════════════════════════════════
    GAME OVER
@@ -482,21 +469,9 @@ input { font-family:inherit; color:var(--text); }
   <!-- Countdown overlay (inside game screen) -->
   <div class="cdov" id="cdov">
     <div class="cdnum" id="cdnum">3</div>
+    <div class="cd-hint">Swipe to move</div>
   </div>
 
-</div>
-
-<!-- D-pad (fixed, shown on touch devices during game) -->
-<div id="dpad">
-  <div class="dp e"></div>
-  <button class="dp" data-d="U">▲</button>
-  <div class="dp e"></div>
-  <button class="dp" data-d="L">◀</button>
-  <div class="dp e"></div>
-  <button class="dp" data-d="R">▶</button>
-  <div class="dp e"></div>
-  <button class="dp" data-d="D">▼</button>
-  <div class="dp e"></div>
 </div>
 
 <!-- ══════════════════════════════════════════
@@ -1088,16 +1063,14 @@ function _loop(ts) {
 
 /* Resize canvas to fill available space */
 function _setupCanvas() {
-  const isTouch = matchMedia('(pointer:coarse)').matches;
   const hudH    = 64;
-  const dpadH   = isTouch ? 178 : 20;
   const safeTop = parseFloat(getComputedStyle(document.documentElement)
                     .getPropertyValue('--st')) || 0;
   const safeBot = parseFloat(getComputedStyle(document.documentElement)
                     .getPropertyValue('--sb')) || 0;
 
   const maxW = window.innerWidth;
-  const maxH = window.innerHeight - hudH - dpadH - safeTop - safeBot;
+  const maxH = window.innerHeight - hudH - safeTop - safeBot;
 
   /* Fixed 20 columns across the width; rows fill the available height */
   CELL = Math.max(Math.floor(maxW / 20), 12);
@@ -1138,7 +1111,6 @@ function _startCountdown(onGo) {
 function beginGame() {
   _setupCanvas();
   _showScreen('game');
-  document.getElementById('dpad').style.visibility = 'visible';
   resetG();
   document.getElementById('hud-score').textContent = '0';
 
@@ -1152,7 +1124,6 @@ function beginGame() {
 
 function _endGame() {
   G.phase = 'over';
-  document.getElementById('dpad').style.visibility = 'hidden';
 
   const dur   = Math.floor((Date.now() - G.startTime) / 1000);
   const best  = _updateBest(G.score);
@@ -1348,34 +1319,25 @@ function _initInput() {
     if (G.phase === 'playing') G.next = d;
   });
 
-  /* Touch swipe on canvas */
+  /* Swipe on the full game screen — covers canvas and areas near the bottom edge */
+  const gameScreen = document.getElementById('s-game');
   let t0 = null;
-  cvs.addEventListener('touchstart', e => {
+  gameScreen.addEventListener('touchstart', e => {
     t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY };
     e.preventDefault();
   }, { passive: false });
-  cvs.addEventListener('touchend', e => {
+  gameScreen.addEventListener('touchend', e => {
     if (!t0) return;
     const dx = e.changedTouches[0].clientX - t0.x;
     const dy = e.changedTouches[0].clientY - t0.y;
     t0 = null;
-    if (Math.hypot(dx, dy) < 12) return;
+    if (Math.hypot(dx, dy) < 10) return;
     const d = Math.abs(dx) > Math.abs(dy)
       ? (dx > 0 ? {x:1,y:0} : {x:-1,y:0})
       : (dy > 0 ? {x:0,y:1} : {x:0,y:-1});
     if (G.phase === 'playing') G.next = d;
     e.preventDefault();
   }, { passive: false });
-
-  /* D-pad buttons */
-  const DM = { U:{x:0,y:-1}, D:{x:0,y:1}, L:{x:-1,y:0}, R:{x:1,y:0} };
-  document.querySelectorAll('.dp[data-d]').forEach(btn => {
-    btn.addEventListener('pointerdown', e => {
-      e.preventDefault();
-      const d = DM[btn.dataset.d];
-      if (d && G.phase === 'playing') G.next = d;
-    });
-  });
 }
 
 /* ══════════════════════════════════════════════
@@ -1414,7 +1376,6 @@ function _initButtons() {
   document.getElementById('btn-home').addEventListener('click', () => {
     _updateHome();      // refresh best score display
     _showScreen('home');
-    document.getElementById('dpad').style.visibility = 'hidden';
   });
 }
 
@@ -1426,7 +1387,6 @@ let currentUser = null;
 (function boot() {
   Audio.init();
   _syncMute();
-  document.getElementById('dpad').style.visibility = 'hidden';
 
   /* Splash → decide where to go */
   _showScreen('splash');
