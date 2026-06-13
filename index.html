@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#E4002B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>e& Snake</title>
+<style>
+
+/* ── TOKENS ── */
+:root {
+  --red:    #E4002B;
+  --red2:   #FF2244;
+  --redp:   rgba(228,0,43,0.12);
+  --bg:     #FFFFFF;
+  --bg2:    #F5F5F5;
+  --card:   #FFFFFF;
+  --text:   #111111;
+  --dim:    #888888;
+  --border: #E8E8E8;
+  --r:      18px;
+  --rs:     12px;
+  --st:     env(safe-area-inset-top,    0px);
+  --sb:     env(safe-area-inset-bottom, 0px);
+}
+
+/* ── RESET ── */
+*,*::before,*::after { margin:0; padding:0; box-sizing:border-box;
+  -webkit-tap-highlight-color:transparent; }
+html,body { width:100%; height:100%; overflow:hidden; background:var(--bg);
+  color:var(--text); font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  user-select:none; -webkit-user-select:none; }
+input { font-family:inherit; color:var(--text); }
+
+/* ── SCREEN SYSTEM ── */
+.screen {
+  position:fixed; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  opacity:0; pointer-events:none; background:var(--bg);
+  transition:opacity .25s ease;
+  padding:calc(var(--st) + 16px) 20px calc(var(--sb) + 16px);
+}
+.screen.active { opacity:1; pointer-events:all; }
+
+/* ══════════════════════════════════════════
+   SPLASH
+══════════════════════════════════════════ */
+#s-splash { background:#fff; z-index:30; }
+
+.sp-logo {
+  font-size:110px; font-weight:900; color:var(--red);
+  letter-spacing:-5px; line-height:1;
+  filter:drop-shadow(0 6px 24px rgba(228,0,43,0.22));
+  animation:spBob 1.4s ease-in-out infinite alternate;
+  margin-bottom:6px;
+}
+@keyframes spBob {
+  from { transform:translateY(-6px) scale(1); }
+  to   { transform:translateY( 6px) scale(1.02); }
+}
+.sp-sub { font-size:.65rem; letter-spacing:.4em; text-transform:uppercase;
+  color:var(--dim); margin-bottom:52px; }
+.sp-track {
+  width:180px; height:3px; background:#EDEDED; border-radius:2px; overflow:hidden;
+}
+.sp-fill {
+  height:100%; width:0; background:var(--red); border-radius:2px;
+  animation:spLoad 2s ease-in-out forwards;
+  box-shadow:0 0 8px rgba(228,0,43,0.5);
+}
+@keyframes spLoad { to { width:100%; } }
+
+/* ══════════════════════════════════════════
+   AUTH
+══════════════════════════════════════════ */
+#s-auth { background:var(--bg2); z-index:28; justify-content:flex-start;
+  padding-top:calc(var(--st) + 36px); }
+
+.auth-logo {
+  font-size:52px; font-weight:900; color:var(--red);
+  letter-spacing:-3px; line-height:1; margin-bottom:24px;
+  filter:drop-shadow(0 3px 12px rgba(228,0,43,0.2));
+  text-align:center;
+}
+.auth-card {
+  background:#fff; border-radius:22px;
+  padding:28px 22px 22px;
+  width:100%; max-width:400px;
+  box-shadow:0 4px 40px rgba(0,0,0,0.08);
+}
+
+/* Step hide/show */
+.a-step { display:none; }
+.a-step.on { display:block; }
+
+.a-title { font-size:1.25rem; font-weight:800; margin-bottom:6px; }
+.a-desc  { font-size:.84rem; color:var(--dim); line-height:1.6; margin-bottom:22px; }
+.a-desc b { color:var(--text); font-weight:700; }
+
+.lbl {
+  display:block; font-size:.62rem; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--dim); margin-bottom:7px;
+}
+
+/* Input */
+.inp {
+  width:100%; height:54px;
+  background:#F6F6F6; border:1.5px solid var(--border);
+  border-radius:var(--rs); padding:0 16px;
+  font-size:1rem; outline:none;
+  transition:border-color .18s, background .18s;
+  caret-color:var(--red);
+}
+.inp:focus  { border-color:var(--red); background:#fff; }
+.inp::placeholder { color:#CCCCCC; }
+
+/* OTP boxes */
+.otp-row { display:flex; gap:10px; justify-content:center; margin:18px 0; }
+.ob {
+  width:64px; height:70px;
+  background:#F6F6F6; border:2px solid var(--border);
+  border-radius:var(--rs); text-align:center;
+  font-size:1.9rem; font-weight:700; outline:none;
+  transition:border-color .18s, background .18s;
+  caret-color:var(--red);
+}
+.ob:focus  { border-color:var(--red); background:#fff; }
+.ob.filled { border-color:rgba(228,0,43,.4); background:#FFF5F7; color:var(--red); }
+
+/* Demo OTP banner */
+.demo-box {
+  background:#FFF5F7; border:1px solid rgba(228,0,43,.2);
+  border-radius:var(--rs); padding:12px 16px; margin-bottom:18px;
+}
+.demo-box p { font-size:.76rem; color:var(--dim); margin-bottom:4px; }
+.demo-code  {
+  font-size:1.5rem; font-weight:900; color:var(--red);
+  letter-spacing:.4em; display:block; margin-top:2px;
+}
+
+/* Primary button */
+.btn-main {
+  width:100%; height:54px;
+  background:var(--red); color:#fff; border:none;
+  border-radius:var(--rs); font-size:1rem; font-weight:800;
+  letter-spacing:.04em; cursor:pointer; margin-top:14px;
+  box-shadow:0 4px 22px rgba(228,0,43,.35);
+  transition:transform .1s, box-shadow .1s;
+}
+.btn-main:active { transform:scale(.97); box-shadow:0 2px 12px rgba(228,0,43,.35); }
+
+/* Ghost link */
+.btn-link {
+  background:none; border:none; color:var(--dim); font-size:.82rem;
+  cursor:pointer; padding:10px 8px; width:100%;
+  text-align:center; margin-top:4px; transition:color .18s;
+}
+.btn-link:hover { color:var(--red); }
+
+/* ══════════════════════════════════════════
+   HOME
+══════════════════════════════════════════ */
+#s-home { background:#fff; z-index:25; }
+
+/* Top-right icon bar */
+.home-topbar {
+  position:absolute;
+  top:calc(var(--st) + 14px); right:18px;
+  display:flex; gap:8px;
+}
+.icon-btn {
+  width:40px; height:40px; border-radius:50%;
+  background:var(--bg2); border:1px solid var(--border);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:1.05rem; color:var(--dim);
+  transition:background .15s;
+}
+.icon-btn:active { background:var(--border); }
+
+/* Center content */
+.home-body {
+  display:flex; flex-direction:column; align-items:center;
+  text-align:center; width:100%; max-width:380px;
+}
+
+.home-logo {
+  font-size:clamp(120px, 36vw, 170px);
+  font-weight:900; color:var(--red);
+  letter-spacing:-7px; line-height:.92;
+  filter:drop-shadow(0 8px 32px rgba(228,0,43,.22));
+  animation:homeBob 2.8s ease-in-out infinite alternate;
+  margin-bottom:12px;
+}
+@keyframes homeBob {
+  from { transform:translateY(-8px) rotate(-1deg); }
+  to   { transform:translateY( 8px) rotate( 1deg); }
+}
+
+.home-snake-label {
+  font-size:.62rem; letter-spacing:.42em; text-transform:uppercase;
+  color:#BBBBBB; margin-bottom:40px;
+}
+
+.home-welcome {
+  font-size:1.15rem; font-weight:600; margin-bottom:6px;
+  color:#555555;
+}
+.home-best {
+  font-size:.82rem; color:var(--dim); margin-bottom:40px;
+}
+.home-best span { color:var(--red); font-weight:800; font-size:.95rem; }
+
+.btn-play {
+  width:100%; max-width:300px; height:62px;
+  background:var(--red); color:#fff; border:none;
+  border-radius:50px; font-size:1.1rem; font-weight:900;
+  letter-spacing:.1em; text-transform:uppercase;
+  cursor:pointer; position:relative; overflow:hidden;
+  box-shadow:0 10px 32px rgba(228,0,43,.42);
+  transition:transform .12s, box-shadow .12s;
+}
+.btn-play::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(135deg,rgba(255,255,255,.18),transparent);
+  pointer-events:none;
+}
+.btn-play:active {
+  transform:scale(.97);
+  box-shadow:0 5px 18px rgba(228,0,43,.42);
+}
+
+/* ══════════════════════════════════════════
+   GAME
+══════════════════════════════════════════ */
+#s-game {
+  background:#09091A; z-index:20;
+  padding:0; justify-content:flex-start;
+}
+
+.game-hud {
+  width:100%; flex-shrink:0;
+  padding:calc(var(--st) + 12px) 16px 8px;
+  display:flex; align-items:center; justify-content:center;
+  position:relative;
+}
+
+.hud-score-wrap { text-align:center; }
+.hud-score-val {
+  font-size:2.4rem; font-weight:900; color:#fff; line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.hud-score-lbl {
+  font-size:.55rem; text-transform:uppercase;
+  letter-spacing:.22em; color:rgba(255,255,255,.35); margin-top:2px;
+}
+
+.hud-mute {
+  position:absolute; top:calc(var(--st) + 10px); right:14px;
+  width:36px; height:36px; border-radius:50%;
+  background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:.95rem; color:rgba(255,255,255,.55);
+  transition:background .15s;
+}
+.hud-mute:active { background:rgba(255,255,255,.14); }
+
+#game-canvas { display:block; flex-shrink:0; }
+
+/* Countdown overlay */
+.cdov {
+  position:absolute; inset:0;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(9,9,26,.86);
+  opacity:0; transition:opacity .2s; pointer-events:none; z-index:10;
+}
+.cdov.on { opacity:1; }
+.cdnum {
+  font-size:clamp(90px, 28vw, 130px);
+  font-weight:900; color:var(--red);
+  filter:drop-shadow(0 0 40px rgba(228,0,43,.6));
+  animation:cdpop .45s ease-out;
+}
+@keyframes cdpop {
+  from { transform:scale(1.8); opacity:0; }
+  to   { transform:scale(1);   opacity:1; }
+}
+
+/* D-pad */
+#dpad {
+  display:none;
+  position:fixed; bottom:calc(var(--sb) + 8px); left:50%; transform:translateX(-50%);
+  grid-template-columns:repeat(3,52px);
+  grid-template-rows:repeat(3,52px);
+  gap:5px; z-index:22;
+}
+@media (pointer:coarse) { #dpad { display:grid; } }
+
+.dp {
+  width:52px; height:52px; border:none; border-radius:14px;
+  background:rgba(255,255,255,.07); color:rgba(255,255,255,.7);
+  font-size:1.25rem;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:background .1s, transform .08s;
+}
+.dp:active { background:rgba(228,0,43,.32); transform:scale(.9); }
+.dp.e { background:transparent; pointer-events:none; }
+
+/* ══════════════════════════════════════════
+   GAME OVER
+══════════════════════════════════════════ */
+#s-gameover {
+  background:rgba(9,9,26,.9); z-index:35;
+  backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+}
+
+.go-card {
+  background:#fff; border-radius:24px;
+  padding:32px 24px 24px;
+  width:100%; max-width:380px;
+  text-align:center;
+  box-shadow:0 24px 64px rgba(0,0,0,.35);
+}
+
+.go-logo  { font-size:32px; font-weight:900; color:var(--red);
+            letter-spacing:-2px; margin-bottom:16px; display:block; }
+.go-title { font-size:.6rem; text-transform:uppercase; letter-spacing:.3em;
+            color:var(--dim); margin-bottom:8px; }
+.go-score {
+  font-size:96px; font-weight:900; color:var(--red); line-height:1;
+  filter:drop-shadow(0 4px 20px rgba(228,0,43,.22));
+  margin-bottom:4px;
+}
+.go-pts-lbl { font-size:.78rem; color:var(--dim); margin-bottom:24px; }
+
+/* Stats row — removed for clean demo */
+
+/* Best badge */
+.go-badge {
+  display:inline-block;
+  background:#FFF0F3; border:1px solid rgba(228,0,43,.2);
+  color:var(--red); border-radius:50px;
+  padding:5px 18px; font-size:.8rem; font-weight:700;
+  margin-bottom:22px;
+}
+
+/* Buttons */
+.go-btns { display:flex; gap:10px; }
+.go-btn {
+  flex:1; height:52px; border:none; border-radius:14px;
+  font-size:.95rem; font-weight:800; cursor:pointer;
+  transition:transform .1s;
+}
+.go-btn:active { transform:scale(.96); }
+.go-btn-play { background:var(--red); color:#fff; box-shadow:0 5px 18px rgba(228,0,43,.38); }
+.go-btn-home { background:#F2F2F2; color:var(--text); }
+
+/* ══════════════════════════════════════════
+   TOAST
+══════════════════════════════════════════ */
+#toast {
+  position:fixed; top:calc(var(--st) + 16px); left:50%;
+  transform:translateX(-50%);
+  background:#111; color:#fff; padding:9px 22px;
+  border-radius:50px; font-size:.82rem; font-weight:600;
+  opacity:0; transition:opacity .22s; pointer-events:none;
+  z-index:999; white-space:nowrap;
+  box-shadow:0 6px 24px rgba(0,0,0,.25);
+}
+#toast.on { opacity:1; }
+
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     SPLASH
+══════════════════════════════════════════ -->
+<div class="screen" id="s-splash">
+  <div class="sp-logo">e&amp;</div>
+  <div class="sp-sub">Snake</div>
+  <div class="sp-track"><div class="sp-fill"></div></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     AUTH
+══════════════════════════════════════════ -->
+<div class="screen" id="s-auth">
+  <div class="auth-logo">e&amp;</div>
+
+  <div class="auth-card">
+
+    <!-- Step 1: Phone -->
+    <div class="a-step" id="astep-phone">
+      <div class="a-title">Welcome!</div>
+      <div class="a-desc">Enter your mobile number to play and save your score.</div>
+
+      <label class="lbl" for="inp-phone">Mobile Number</label>
+      <input class="inp" id="inp-phone" type="tel"
+        inputmode="numeric" pattern="[0-9]*"
+        maxlength="11" placeholder="e.g. 05012345678">
+
+      <button class="btn-main" id="btn-phone">Send Code</button>
+    </div>
+
+    <!-- Step 2: OTP -->
+    <div class="a-step" id="astep-otp">
+      <div class="a-title">Check your phone</div>
+      <div class="a-desc" id="otp-desc">We sent a code to <b id="otp-phone-display"></b></div>
+
+      <!-- Demo OTP display -->
+      <div class="demo-box">
+        <p>Demo mode — your code is:</p>
+        <strong class="demo-code" id="otp-code">----</strong>
+      </div>
+
+      <div class="otp-row">
+        <input class="ob" type="tel" inputmode="numeric" maxlength="1">
+        <input class="ob" type="tel" inputmode="numeric" maxlength="1">
+        <input class="ob" type="tel" inputmode="numeric" maxlength="1">
+        <input class="ob" type="tel" inputmode="numeric" maxlength="1">
+      </div>
+
+      <button class="btn-main" id="btn-otp">Verify</button>
+      <button class="btn-link" id="btn-resend">Resend code</button>
+      <button class="btn-link" id="btn-back">← Change number</button>
+    </div>
+
+    <!-- Step 3: Name (new users only) -->
+    <div class="a-step" id="astep-name">
+      <div class="a-title">What's your name?</div>
+      <div class="a-desc">This will appear on your score card.</div>
+
+      <label class="lbl" for="inp-name">Your Name</label>
+      <input class="inp" id="inp-name" type="text"
+        maxlength="24" placeholder="e.g. Ahmed">
+
+      <button class="btn-main" id="btn-name">Start Playing</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     HOME
+══════════════════════════════════════════ -->
+<div class="screen" id="s-home">
+
+  <div class="home-topbar">
+    <button class="icon-btn" id="btn-mute-home" title="Toggle sound">🔊</button>
+    <button class="icon-btn" id="btn-logout"    title="Logout">⇠</button>
+  </div>
+
+  <div class="home-body">
+    <div class="home-logo">e&amp;</div>
+    <div class="home-snake-label">Snake</div>
+
+    <div class="home-welcome" id="home-name">Welcome back!</div>
+    <div class="home-best">Best&nbsp; <span id="home-best-val">0</span></div>
+
+    <button class="btn-play" id="btn-play">Play</button>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════
+     GAME
+══════════════════════════════════════════ -->
+<div class="screen" id="s-game">
+
+  <div class="game-hud">
+    <div class="hud-score-wrap">
+      <div class="hud-score-val" id="hud-score">0</div>
+      <div class="hud-score-lbl">Score</div>
+    </div>
+    <button class="hud-mute" id="btn-mute-game">🔊</button>
+  </div>
+
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Countdown overlay (inside game screen) -->
+  <div class="cdov" id="cdov">
+    <div class="cdnum" id="cdnum">3</div>
+  </div>
+
+</div>
+
+<!-- D-pad (fixed, shown on touch devices during game) -->
+<div id="dpad">
+  <div class="dp e"></div>
+  <button class="dp" data-d="U">▲</button>
+  <div class="dp e"></div>
+  <button class="dp" data-d="L">◀</button>
+  <div class="dp e"></div>
+  <button class="dp" data-d="R">▶</button>
+  <div class="dp e"></div>
+  <button class="dp" data-d="D">▼</button>
+  <div class="dp e"></div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     GAME OVER
+══════════════════════════════════════════ -->
+<div class="screen" id="s-gameover">
+  <div class="go-card">
+
+    <span class="go-logo">e&amp;</span>
+    <div class="go-title">Game Over</div>
+    <div class="go-score" id="go-score">0</div>
+    <div class="go-pts-lbl">points</div>
+
+    <div class="go-badge" id="go-badge">Best: 0</div>
+
+    <div class="go-btns">
+      <button class="go-btn go-btn-play" id="btn-again">Play Again</button>
+      <button class="go-btn go-btn-home" id="btn-home">Home</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════════
+   CONFIG
+══════════════════════════════════════════════ */
+let COLS      = 20;
+let ROWS      = 20;
+const BASE_TICK = 145;   // ms per move at score 0
+const MIN_TICK  = 80;    // fastest possible
+const SPD_INC   = 2;     // ms reduction per point
+
+/* ══════════════════════════════════════════════
+   STORAGE  (thin localStorage wrapper)
+══════════════════════════════════════════════ */
+const DB = {
+  _p: 'snk_',
+  get(k)    { try { return JSON.parse(localStorage.getItem(this._p + k)); } catch{ return null; } },
+  set(k, v) { try { localStorage.setItem(this._p + k, JSON.stringify(v)); } catch{} },
+  del(k)    { localStorage.removeItem(this._p + k); },
+
+  getUser:    id  => DB.get('u_' + id),
+  saveUser:   u   => DB.set('u_' + u.id, u),
+
+  getSession: ()  => DB.get('session'),
+  setSession: s   => DB.set('session', s),
+  clearSession:() => DB.del('session'),
+
+  /* Keep an index of registered user IDs */
+  userIds:    ()  => DB.get('ids') || [],
+  addUserId:  id  => {
+    const ids = DB.userIds();
+    if (!ids.includes(id)) DB.set('ids', [...ids, id]);
+  },
+};
+
+/* ══════════════════════════════════════════════
+   AUTH
+══════════════════════════════════════════════ */
+const Auth = {
+  _phone: null,
+  _otp:   null,
+
+  /* Generate a demo OTP and remember the phone */
+  sendOTP(phone) {
+    this._phone = phone;
+    this._otp   = String(Math.floor(1000 + Math.random() * 9000));
+    return this._otp;
+  },
+
+  /* Returns { user, isNew } or null on wrong OTP */
+  verify(code) {
+    if (code !== this._otp) return null;
+    // Look for an existing user with this phone
+    for (const id of DB.userIds()) {
+      const u = DB.getUser(id);
+      if (u && u.phone === this._phone) return { user: u, isNew: false };
+    }
+    return { user: null, isNew: true };
+  },
+
+  /* Create a brand-new user (called after name step) */
+  createUser(name) {
+    const id   = 'u' + Date.now().toString(36);
+    const user = { id, phone: this._phone, name, best: 0, created: Date.now() };
+    DB.saveUser(user);
+    DB.addUserId(id);
+    return user;
+  },
+
+  /* Persist session and clear pending state */
+  login(user) {
+    DB.setSession({ uid: user.id, at: Date.now() });
+    this._phone = null;
+    this._otp   = null;
+    return user;
+  },
+
+  logout() { DB.clearSession(); },
+
+  /* Restore from a saved session; null if expired / missing */
+  restore() {
+    const s = DB.getSession();
+    if (!s) return null;
+    if (Date.now() - s.at > 30 * 86_400_000) { DB.clearSession(); return null; }
+    return DB.getUser(s.uid) || null;
+  },
+};
+
+/* ══════════════════════════════════════════════
+   AUDIO  (Web Audio API synth — no files needed)
+══════════════════════════════════════════════ */
+const Audio = (() => {
+  let ac = null, master = null;
+  let muted = localStorage.getItem('snk_mute') === '1';
+
+  function init() {
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      master = ac.createGain();
+      master.gain.value = muted ? 0 : 0.38;
+      master.connect(ac.destination);
+    } catch(e) {}
+  }
+
+  function resume() { ac?.state === 'suspended' && ac.resume(); }
+
+  function tone(freq, type, dur, vol, delay = 0) {
+    if (!ac || muted) return;
+    try {
+      const t = ac.currentTime + delay;
+      const o = ac.createOscillator();
+      const g = ac.createGain();
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + dur + 0.05);
+    } catch(e) {}
+  }
+
+  function toggleMute() {
+    muted = !muted;
+    localStorage.setItem('snk_mute', muted ? '1' : '0');
+    if (master) master.gain.value = muted ? 0 : 0.38;
+    return muted;
+  }
+
+  return {
+    init, resume, toggleMute,
+    isMuted: () => muted,
+    eat()     { tone(523,'sine',.09,.35); tone(784,'sine',.07,.25,.07); },
+    die()     { [440,392,330,220].forEach((f,i) => tone(f,'sawtooth',.28,.32,i*.14)); },
+    go()      { [440,554,659].forEach((f,i) => tone(f,'triangle',.13,.3,i*.08)); },
+    beep(f,v) { tone(f,'square',.15,.42); },
+  };
+})();
+
+/* ══════════════════════════════════════════════
+   PARTICLES
+══════════════════════════════════════════════ */
+const FX = {
+  list: [],
+
+  emit(x, y, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = 1.8 + Math.random() * 4;
+      this.list.push({
+        x, y,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s - 1.2,
+        r:  1.5 + Math.random() * 3.5,
+        life:  1,
+        decay: 0.017 + Math.random() * 0.02,
+        col: ['#E4002B','#FF4466','#FFAAAA','#FF6688'][0 | (Math.random() * 4)],
+      });
+    }
+  },
+
+  update() {
+    for (const p of this.list) {
+      p.x += p.vx; p.y += p.vy;
+      p.vy += 0.2;  // gravity
+      p.life -= p.decay;
+    }
+    this.list = this.list.filter(p => p.life > 0);
+  },
+
+  draw(ctx) {
+    for (const p of this.list) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle   = p.col;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  },
+};
+
+/* ══════════════════════════════════════════════
+   GAME STATE
+══════════════════════════════════════════════ */
+let CELL  = 20;   // pixel size per grid cell (recalculated on resize)
+const cvs = document.getElementById('game-canvas');
+const ctx = cvs.getContext('2d');
+
+/* Single mutable game state object */
+let G = {
+  snake:     [],   // [{x,y}], head = index 0
+  prev:      [],   // positions one tick ago (for lerp)
+  dir:       { x:1, y:0 },
+  next:      { x:1, y:0 },  // queued input direction
+  food:      { x:0, y:0 },
+  score:     0,
+  phase:     'idle',  // idle | countdown | playing | over
+  lastTick:  0,
+  startTime: 0,
+
+  /* Expression state */
+  expr:       'normal',   // normal | eating
+  isBlinking: false,
+  blinkAt:    0,          // timestamp for next blink
+};
+
+function _randBlink() { return Date.now() + 2200 + Math.random() * 3200; }
+
+/* ── Place food on an unoccupied cell ── */
+function spawnFood(occupied) {
+  let p;
+  do {
+    p = { x: 0 | (Math.random() * COLS), y: 0 | (Math.random() * ROWS) };
+  } while (occupied.some(s => s.x === p.x && s.y === p.y));
+  return p;
+}
+
+/* ── Reset to a fresh game state ── */
+function resetG() {
+  const mx = COLS >> 1, my = ROWS >> 1;
+  const s  = [{ x:mx, y:my }, { x:mx-1, y:my }, { x:mx-2, y:my }];
+  G.snake     = s;
+  G.prev      = s.map(c => ({...c}));
+  G.dir       = { x:1, y:0 };
+  G.next      = { x:1, y:0 };
+  G.food      = spawnFood(s);
+  G.score     = 0;
+  G.phase     = 'countdown';
+  G.lastTick  = 0;
+  G.startTime = 0;
+  G.expr      = 'normal';
+  G.isBlinking= false;
+  G.blinkAt   = _randBlink();
+  FX.list     = [];
+}
+
+/* ══════════════════════════════════════════════
+   GAME LOGIC  (one move per tick)
+══════════════════════════════════════════════ */
+function tickMs() {
+  return Math.max(BASE_TICK - G.score * SPD_INC, MIN_TICK);
+}
+
+function gameTick() {
+  /* Apply queued direction (prevent 180° reversal) */
+  const nd = G.next;
+  if (nd.x !== -G.dir.x || nd.y !== -G.dir.y) G.dir = { ...nd };
+
+  const head = { x: G.snake[0].x + G.dir.x, y: G.snake[0].y + G.dir.y };
+
+  /* Wall collision */
+  if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) return false;
+
+  /* Self collision (skip head itself) */
+  if (G.snake.some(s => s.x === head.x && s.y === head.y)) return false;
+
+  G.snake.unshift(head);
+
+  /* Food eaten? */
+  if (head.x === G.food.x && head.y === G.food.y) {
+    G.score++;
+    FX.emit((G.food.x + .5) * CELL, (G.food.y + .5) * CELL);
+    G.food  = spawnFood(G.snake);
+    G.expr  = 'eating';
+    setTimeout(() => { if (G.phase === 'playing') G.expr = 'normal'; }, 420);
+    Audio.eat();
+    _haptic(18);
+    document.getElementById('hud-score').textContent = G.score;
+  } else {
+    G.snake.pop();   // no growth — remove tail
+  }
+
+  return true;
+}
+
+function _haptic(ms) {
+  try { navigator.vibrate?.(ms); } catch(e) {}
+}
+
+/* ══════════════════════════════════════════════
+   RENDERER
+══════════════════════════════════════════════ */
+function render(ts, t) {
+  const W = cvs.width, H = cvs.height;
+
+  /* ── Background ── */
+  ctx.fillStyle = '#09091A';
+  ctx.fillRect(0, 0, W, H);
+
+  /* Subtle grid */
+  ctx.strokeStyle = 'rgba(228,0,43,0.055)';
+  ctx.lineWidth   = .5;
+  for (let i = 1; i < COLS; i++) {
+    ctx.beginPath(); ctx.moveTo(i*CELL, 0); ctx.lineTo(i*CELL, H); ctx.stroke();
+  }
+  for (let j = 1; j < ROWS; j++) {
+    ctx.beginPath(); ctx.moveTo(0, j*CELL); ctx.lineTo(W, j*CELL); ctx.stroke();
+  }
+
+  /* Playfield border — shows the walls players can die on */
+  ctx.strokeStyle = 'rgba(228,0,43,.52)';
+  ctx.lineWidth   = 2.5;
+  ctx.beginPath();
+  if (ctx.roundRect) { ctx.roundRect(1.25, 1.25, W - 2.5, H - 2.5, 8); }
+  else { ctx.rect(1.25, 1.25, W - 2.5, H - 2.5); }
+  ctx.stroke();
+
+  /* ── Food ── */
+  _drawFood(ts);
+
+  /* ── Snake ── */
+  _drawSnake(t);
+
+  /* ── Particles ── */
+  FX.update();
+  FX.draw(ctx);
+}
+
+/* ── White glossy coin food item ── */
+function _drawFood(ts) {
+  const floatY = Math.sin(ts / 490) * 3.5;
+  const pulse  = .97 + .03 * Math.sin(ts / 310);
+  const rot    = ts / 8000;
+
+  const fx = (G.food.x + .5) * CELL;
+  const fy = (G.food.y + .5) * CELL + floatY;
+  const r  = CELL * .65 * pulse;   // ~1.3× cell radius
+
+  ctx.save();
+  ctx.translate(fx, fy);
+  ctx.rotate(rot);
+
+  /* Soft red glow halo */
+  const glow = ctx.createRadialGradient(0, 0, r * .3, 0, 0, r * 2.6);
+  glow.addColorStop(0,   'rgba(228,0,43,.30)');
+  glow.addColorStop(.55, 'rgba(228,0,43,.08)');
+  glow.addColorStop(1,   'rgba(228,0,43,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(0, 0, r * 2.6, 0, Math.PI*2); ctx.fill();
+
+  /* White coin disc */
+  ctx.shadowBlur  = 14;
+  ctx.shadowColor = 'rgba(228,0,43,.5)';
+  ctx.fillStyle   = '#FFFFFF';
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.fill();
+  ctx.shadowBlur  = 0;
+
+  /* Subtle red rim */
+  ctx.strokeStyle = 'rgba(228,0,43,.28)';
+  ctx.lineWidth   = r * .07;
+  ctx.beginPath(); ctx.arc(0, 0, r - r * .04, 0, Math.PI*2); ctx.stroke();
+
+  /* Gloss highlight */
+  const gloss = ctx.createRadialGradient(-r * .28, -r * .36, 0, -r * .12, -r * .18, r * .65);
+  gloss.addColorStop(0, 'rgba(255,255,255,.82)');
+  gloss.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = gloss;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI*2); ctx.fill();
+
+  /* "e&" in brand red */
+  ctx.fillStyle    = '#E4002B';
+  ctx.font         = `900 ${0 | (r * .82)}px 'Segoe UI',Arial,sans-serif`;
+  ctx.textAlign    = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('e&', 0, r * .04);
+
+  ctx.restore();
+}
+
+/* ── Cartoon snake ── */
+function _drawSnake(t) {
+  const snake = G.snake;
+  const prev  = G.prev;
+  const n     = snake.length;
+  if (!n) return;
+
+  /* Interpolate all segment positions */
+  const pts = snake.map((s, i) => {
+    const p = prev[i] || s;
+    return {
+      x: (p.x + (s.x - p.x) * t + .5) * CELL,
+      y: (p.y + (s.y - p.y) * t + .5) * CELL,
+    };
+  });
+
+  /* ── Body as thick rounded path ── */
+  if (n >= 2) {
+    ctx.save();
+    ctx.lineCap   = 'round';
+    ctx.lineJoin  = 'round';
+    ctx.lineWidth = CELL * .74;
+
+    /* Subtle body gradient (head → tail) */
+    const tail = pts[pts.length - 1];
+    const bg   = ctx.createLinearGradient(pts[0].x, pts[0].y, tail.x, tail.y);
+    bg.addColorStop(0, '#D6001E');   // near head
+    bg.addColorStop(1, '#7A0010');   // tail
+    ctx.strokeStyle = bg;
+
+    ctx.beginPath();
+    pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* ── Head ── */
+  _drawHead(pts[0]);
+}
+
+/* ── Cartoon head: oval, huge googly eyes, food-tracking pupils ── */
+function _drawHead(pt) {
+  if (!pt) return;
+  const dir = G.dir;
+
+  /* Oval head: elongated along the movement axis */
+  const ry = CELL * .60;   // perpendicular half-width  (~1.6× body width)
+  const rx = CELL * .72;   // forward half-width
+
+  const angle = dir.x ===  1 ?  0
+              : dir.x === -1 ?  Math.PI
+              : dir.y ===  1 ?  Math.PI / 2
+              :                -Math.PI / 2;
+
+  ctx.save();
+  ctx.translate(pt.x, pt.y);
+  ctx.rotate(angle);
+
+  /* Glow */
+  ctx.shadowBlur  = 26;
+  ctx.shadowColor = 'rgba(228,0,43,.72)';
+
+  /* Head oval */
+  const hg = ctx.createRadialGradient(-rx * .15, -ry * .20, 0, 0, 0, rx);
+  hg.addColorStop(0,  '#FF506A');
+  hg.addColorStop(.6, '#E4002B');
+  hg.addColorStop(1,  '#960016');
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  /* ── Googly eyes (overflow the head outline; side-by-side facing forward) ── */
+  const er = ry * .50;   // eye radius — ~45% of head half-width
+  const ex = rx * .08;   // slightly forward
+  const ey = ry * .60;   // lateral offset — eyes overflow head boundary by ~6%
+
+  /* Food-tracking pupils: compute food direction in the rotated head frame */
+  const foodPx    = (G.food.x + .5) * CELL;
+  const foodPy    = (G.food.y + .5) * CELL;
+  const foodAngle = Math.atan2(foodPy - pt.y, foodPx - pt.x) - angle;
+  const pm        = er * .30;   // max pupil travel
+  const pdx       = Math.cos(foodAngle) * pm;
+  const pdy       = Math.sin(foodAngle) * pm;
+
+  [-1, 1].forEach(sy => {
+    const eyX = ex, eyY = sy * ey;
+
+    /* Sclera */
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(eyX, eyY, er, 0, Math.PI * 2); ctx.fill();
+
+    /* Dark pupil (tracks food) */
+    ctx.fillStyle = '#120408';
+    ctx.beginPath();
+    ctx.arc(eyX + pdx, eyY + pdy, er * .55, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Coloured iris ring */
+    ctx.fillStyle = '#3D1520';
+    ctx.beginPath();
+    ctx.arc(eyX + pdx * .65, eyY + pdy * .65, er * .38, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Primary specular highlight */
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.beginPath();
+    ctx.arc(eyX - er * .06, eyY - er * .22, er * .20, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Tiny secondary shine */
+    ctx.fillStyle = 'rgba(255,255,255,.52)';
+    ctx.beginPath();
+    ctx.arc(eyX + er * .26, eyY + er * .26, er * .09, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* Blink eyelid */
+    if (G.isBlinking) {
+      ctx.fillStyle = '#BE001D';
+      ctx.beginPath();
+      ctx.ellipse(eyX, eyY - er * .10, er, er * .60, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  /* ── Mouth ── */
+  ctx.lineWidth   = 2.2;
+  ctx.lineCap     = 'round';
+  ctx.strokeStyle = 'rgba(20,5,8,.78)';
+
+  if (G.expr === 'eating') {
+    ctx.fillStyle = 'rgba(20,5,8,.82)';
+    ctx.beginPath();
+    ctx.ellipse(rx * .70, 0, rx * .17, ry * .15, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.arc(rx * .60, 0, rx * .14, -.28, .28);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+/* ══════════════════════════════════════════════
+   MAIN LOOP
+══════════════════════════════════════════════ */
+let _raf = null;
+let _lastFrame = 0;
+
+function _loop(ts) {
+  if (G.phase !== 'playing') { _raf = null; return; }
+
+  const elapsed = ts - G.lastTick;
+  const tm      = tickMs();
+  let   t       = Math.min(elapsed / tm, 1);
+
+  /* Blink scheduler */
+  if (!G.isBlinking && Date.now() >= G.blinkAt) {
+    G.isBlinking = true;
+    setTimeout(() => {
+      G.isBlinking = false;
+      G.blinkAt    = _randBlink();
+    }, 160);
+  }
+
+  /* Advance game state when tick interval elapses */
+  if (elapsed >= tm) {
+    G.prev = G.snake.map(s => ({...s}));
+    const alive = gameTick();
+    /* Pad prev so a newly grown tail segment lerps smoothly instead of popping */
+    while (G.prev.length < G.snake.length) {
+      G.prev.push({...G.prev[G.prev.length - 1]});
+    }
+    if (!alive) {
+      render(ts, 1);
+      Audio.die();
+      _haptic([30, 50, 80]);
+      _endGame();
+      return;
+    }
+    G.lastTick = ts;
+    t = 0;   // reset progress so new move animates from 0→1
+  }
+
+  render(ts, t);
+  _raf = requestAnimationFrame(_loop);
+}
+
+/* ══════════════════════════════════════════════
+   GAME FLOW
+══════════════════════════════════════════════ */
+
+/* Resize canvas to fill available space */
+function _setupCanvas() {
+  const isTouch = matchMedia('(pointer:coarse)').matches;
+  const hudH    = 64;
+  const dpadH   = isTouch ? 178 : 20;
+  const safeTop = parseFloat(getComputedStyle(document.documentElement)
+                    .getPropertyValue('--st')) || 0;
+  const safeBot = parseFloat(getComputedStyle(document.documentElement)
+                    .getPropertyValue('--sb')) || 0;
+
+  const maxW = window.innerWidth;
+  const maxH = window.innerHeight - hudH - dpadH - safeTop - safeBot;
+
+  /* Fixed 20 columns across the width; rows fill the available height */
+  CELL = Math.max(Math.floor(maxW / 20), 12);
+  COLS = Math.floor(maxW / CELL);
+  ROWS = Math.max(Math.floor(maxH / CELL), 10);
+
+  cvs.width  = CELL * COLS;
+  cvs.height = CELL * ROWS;
+  cvs.style.display   = 'block';
+  cvs.style.margin    = '0 auto';
+  /* Vertically centre canvas in the available area */
+  cvs.style.marginTop = Math.max(0, Math.floor((maxH - cvs.height) / 2)) + 'px';
+}
+
+/* 3-2-1-GO countdown then launch */
+function _startCountdown(onGo) {
+  const ov  = document.getElementById('cdov');
+  const num = document.getElementById('cdnum');
+  let   n   = 3;
+
+  ov.classList.add('on');
+
+  const step = () => {
+    num.textContent = n > 0 ? n : 'GO!';
+    /* re-trigger animation */
+    num.style.animation = 'none';
+    void num.offsetWidth;
+    num.style.animation = 'cdpop .45s ease-out';
+
+    Audio.beep(n === 0 ? 880 : 440);
+
+    if (n > 0) { n--; setTimeout(step, 850); }
+    else        { setTimeout(() => { ov.classList.remove('on'); onGo(); }, 650); }
+  };
+  step();
+}
+
+function beginGame() {
+  _setupCanvas();
+  _showScreen('game');
+  document.getElementById('dpad').style.visibility = 'visible';
+  resetG();
+  document.getElementById('hud-score').textContent = '0';
+
+  _startCountdown(() => {
+    G.phase     = 'playing';
+    G.lastTick  = performance.now();
+    G.startTime = Date.now();
+    _raf = requestAnimationFrame(_loop);
+  });
+}
+
+function _endGame() {
+  G.phase = 'over';
+  document.getElementById('dpad').style.visibility = 'hidden';
+
+  const dur   = Math.floor((Date.now() - G.startTime) / 1000);
+  const best  = _updateBest(G.score);
+  const isNew = G.score > 0 && G.score >= best;
+
+  /* Populate Game Over card */
+  document.getElementById('go-score').textContent = G.score;
+
+  const badge = document.getElementById('go-badge');
+  if (isNew && G.score > 0) {
+    badge.textContent = '🎉 New Best Score!';
+    badge.style.background = 'var(--red)';
+    badge.style.color      = '#fff';
+    badge.style.borderColor= 'var(--red)';
+  } else {
+    badge.textContent = `Best: ${best}`;
+    badge.style.background = '';
+    badge.style.color      = '';
+    badge.style.borderColor= '';
+  }
+
+  _showScreen('gameover');
+}
+
+/* Save score; return user's all-time best */
+function _updateBest(score) {
+  const s = DB.getSession();
+  if (!s) return score;
+  const u = DB.getUser(s.uid);
+  if (!u) return score;
+  if (score > u.best) { u.best = score; DB.saveUser(u); }
+  return u.best;
+}
+
+/* ══════════════════════════════════════════════
+   UI  HELPERS
+══════════════════════════════════════════════ */
+function _showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('s-' + id)?.classList.add('active');
+}
+
+function _showAuthStep(step) {
+  document.querySelectorAll('.a-step').forEach(s => s.classList.remove('on'));
+  document.getElementById('astep-' + step)?.classList.add('on');
+}
+
+let _toastTimer = null;
+function _toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('on'), 2300);
+}
+
+/* Sync both mute buttons to current state */
+function _syncMute() {
+  const icon = Audio.isMuted() ? '🔇' : '🔊';
+  document.getElementById('btn-mute-home').textContent = icon;
+  document.getElementById('btn-mute-game').textContent = icon;
+}
+
+function _updateHome() {
+  const s = DB.getSession();
+  const u = s ? DB.getUser(s.uid) : null;
+  if (!u) return;
+  const firstName = u.name.split(' ')[0];
+  document.getElementById('home-name').textContent     = `Hello, ${firstName}!`;
+  document.getElementById('home-best-val').textContent = u.best || 0;
+}
+
+/* ══════════════════════════════════════════════
+   AUTH  UI
+══════════════════════════════════════════════ */
+function _initAuth() {
+  const phoneInp = document.getElementById('inp-phone');
+  const nameInp  = document.getElementById('inp-name');
+  const boxes    = [...document.querySelectorAll('.ob')];
+
+  /* Only allow digits in phone field */
+  phoneInp.addEventListener('input', () => {
+    phoneInp.value = phoneInp.value.replace(/\D/g, '').slice(0, 11);
+  });
+
+  /* Step 1 → Send OTP */
+  document.getElementById('btn-phone').addEventListener('click', () => {
+    const digits = phoneInp.value.replace(/\D/g, '');
+    if (digits.length < 7 || digits.length > 11) {
+      _toast('Enter a valid mobile number (7–11 digits)');
+      return;
+    }
+    const otp = Auth.sendOTP(digits);
+    document.getElementById('otp-code').textContent         = otp;
+    document.getElementById('otp-phone-display').textContent= digits;
+    _showAuthStep('otp');
+    boxes.forEach(b => { b.value = ''; b.classList.remove('filled'); });
+    boxes[0].focus();
+  });
+
+  /* OTP box navigation */
+  boxes.forEach((box, i) => {
+    box.addEventListener('input', e => {
+      const v = e.target.value.replace(/\D/g, '');
+      e.target.value = v ? v.slice(-1) : '';
+      e.target.classList.toggle('filled', !!e.target.value);
+      if (e.target.value && i < boxes.length - 1) boxes[i + 1].focus();
+      /* Auto-verify when all 4 filled */
+      if (boxes.every(b => b.value)) _verifyOTP();
+    });
+    box.addEventListener('keydown', e => {
+      if (e.key === 'Backspace' && !box.value && i > 0) boxes[i - 1].focus();
+    });
+    box.addEventListener('paste', e => {
+      e.preventDefault();
+      const pasted = (e.clipboardData.getData('text') || '').replace(/\D/g,'').slice(0,4);
+      pasted.split('').forEach((ch, j) => {
+        if (boxes[j]) { boxes[j].value = ch; boxes[j].classList.add('filled'); }
+      });
+      if (pasted.length === 4) _verifyOTP();
+    });
+  });
+
+  /* Step 2 → Verify OTP */
+  document.getElementById('btn-otp').addEventListener('click', _verifyOTP);
+  function _verifyOTP() {
+    const code = boxes.map(b => b.value).join('');
+    if (code.length < 4) { _toast('Enter the 4-digit code'); return; }
+    const result = Auth.verify(code);
+    if (!result) {
+      _toast('Incorrect code — try again');
+      boxes.forEach(b => { b.value = ''; b.classList.remove('filled'); });
+      boxes[0].focus();
+      return;
+    }
+    if (!result.isNew) {
+      /* Returning user — go straight to home */
+      currentUser = Auth.login(result.user);
+      _updateHome();
+      _showScreen('home');
+    } else {
+      /* New user — ask for name */
+      _showAuthStep('name');
+      nameInp.focus();
+    }
+  }
+
+  /* Resend code */
+  document.getElementById('btn-resend').addEventListener('click', () => {
+    const digits = document.getElementById('inp-phone').value.replace(/\D/g, '');
+    if (!digits) { _showAuthStep('phone'); return; }
+    const otp = Auth.sendOTP(digits);
+    document.getElementById('otp-code').textContent = otp;
+    boxes.forEach(b => { b.value = ''; b.classList.remove('filled'); });
+    boxes[0].focus();
+    _toast('New code generated');
+  });
+
+  /* Back to phone */
+  document.getElementById('btn-back').addEventListener('click', () => {
+    _showAuthStep('phone');
+  });
+
+  /* Step 3 → Create user */
+  document.getElementById('btn-name').addEventListener('click', () => {
+    const name = nameInp.value.trim();
+    if (name.length < 2) { _toast('Please enter your name'); return; }
+    const user = Auth.createUser(name);
+    currentUser = Auth.login(user);
+    _updateHome();
+    _showScreen('home');
+  });
+  nameInp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') document.getElementById('btn-name').click();
+  });
+}
+
+/* ══════════════════════════════════════════════
+   INPUT  HANDLERS
+══════════════════════════════════════════════ */
+function _initInput() {
+  /* Keyboard */
+  const KM = {
+    ArrowUp:   {x:0,y:-1}, ArrowDown: {x:0,y:1},
+    ArrowLeft: {x:-1,y:0}, ArrowRight:{x:1,y:0},
+    w:{x:0,y:-1}, s:{x:0,y:1}, a:{x:-1,y:0}, d:{x:1,y:0},
+    W:{x:0,y:-1}, S:{x:0,y:1}, A:{x:-1,y:0}, D:{x:1,y:0},
+  };
+  document.addEventListener('keydown', e => {
+    const d = KM[e.key];
+    if (!d) return;
+    e.preventDefault();
+    if (G.phase === 'playing') G.next = d;
+  });
+
+  /* Touch swipe on canvas */
+  let t0 = null;
+  cvs.addEventListener('touchstart', e => {
+    t0 = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    e.preventDefault();
+  }, { passive: false });
+  cvs.addEventListener('touchend', e => {
+    if (!t0) return;
+    const dx = e.changedTouches[0].clientX - t0.x;
+    const dy = e.changedTouches[0].clientY - t0.y;
+    t0 = null;
+    if (Math.hypot(dx, dy) < 12) return;
+    const d = Math.abs(dx) > Math.abs(dy)
+      ? (dx > 0 ? {x:1,y:0} : {x:-1,y:0})
+      : (dy > 0 ? {x:0,y:1} : {x:0,y:-1});
+    if (G.phase === 'playing') G.next = d;
+    e.preventDefault();
+  }, { passive: false });
+
+  /* D-pad buttons */
+  const DM = { U:{x:0,y:-1}, D:{x:0,y:1}, L:{x:-1,y:0}, R:{x:1,y:0} };
+  document.querySelectorAll('.dp[data-d]').forEach(btn => {
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const d = DM[btn.dataset.d];
+      if (d && G.phase === 'playing') G.next = d;
+    });
+  });
+}
+
+/* ══════════════════════════════════════════════
+   BUTTON WIRING
+══════════════════════════════════════════════ */
+function _initButtons() {
+  /* Play */
+  document.getElementById('btn-play').addEventListener('click', () => {
+    Audio.resume();
+    beginGame();
+  });
+
+  /* Logout */
+  document.getElementById('btn-logout').addEventListener('click', () => {
+    Auth.logout();
+    currentUser = null;
+    document.getElementById('inp-phone').value = '';
+    document.getElementById('inp-name').value  = '';
+    _showAuthStep('phone');
+    _showScreen('auth');
+  });
+
+  /* Mute (both buttons toggle the same state) */
+  [document.getElementById('btn-mute-home'),
+   document.getElementById('btn-mute-game')].forEach(btn => {
+    btn.addEventListener('click', () => { Audio.toggleMute(); _syncMute(); });
+  });
+
+  /* Game Over → Play Again */
+  document.getElementById('btn-again').addEventListener('click', () => {
+    Audio.resume();
+    beginGame();
+  });
+
+  /* Game Over → Home */
+  document.getElementById('btn-home').addEventListener('click', () => {
+    _updateHome();      // refresh best score display
+    _showScreen('home');
+    document.getElementById('dpad').style.visibility = 'hidden';
+  });
+}
+
+/* ══════════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════════ */
+let currentUser = null;
+
+(function boot() {
+  Audio.init();
+  _syncMute();
+  document.getElementById('dpad').style.visibility = 'hidden';
+
+  /* Splash → decide where to go */
+  _showScreen('splash');
+  setTimeout(() => {
+    const saved = Auth.restore();
+    if (saved) {
+      currentUser = saved;
+      _updateHome();
+      _showScreen('home');
+    } else {
+      _showAuthStep('phone');
+      _showScreen('auth');
+    }
+  }, 2200);
+
+  _initAuth();
+  _initButtons();
+  _initInput();
+
+  /* Recalculate canvas on orientation / resize */
+  window.addEventListener('resize', () => {
+    if (document.getElementById('s-game').classList.contains('active')) {
+      _setupCanvas();
+      /* Redraw immediately so the canvas doesn't go blank */
+      if (G.phase !== 'playing') render(performance.now(), 1);
+    }
+  });
+})();
+</script>
+</body>
+</html>
